@@ -580,6 +580,25 @@
     </div>
   </div>
 
+  <!-- Admin Destructive Action Warning Confirmation Modal -->
+  <div id="admin-confirm-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 border border-rose-500/50">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-2xl bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-rose-300">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="admin-confirm-title" class="font-display font-bold text-base text-white">Confirm Delete</h3>
+          <p id="admin-confirm-msg" class="text-xs text-gray-300 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex gap-2.5 pt-2">
+        <button id="admin-confirm-cancel-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition">Cancel</button>
+        <button id="admin-confirm-ok-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white uppercase tracking-wider transition">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="app-layer border-t border-white/10 py-6 text-center text-xs text-gray-500">
     <div class="max-w-7xl mx-auto px-4">
       ARISTEONS '25 Fest Jersey Registration Portal • Sapthagiri Institute of Medical Sciences &amp; Research Centre (SIMS &amp; RC), Bangalore
@@ -1188,7 +1207,27 @@
       showToast(`Exported ${filename}`, 'success');
     }
 
+    let pendingConfirmAction = null;
+    function openAdminConfirm(title, message, okLabel, onConfirm) {
+      const modal = document.getElementById('admin-confirm-modal');
+      document.getElementById('admin-confirm-title').textContent = title;
+      document.getElementById('admin-confirm-msg').textContent = message;
+      document.getElementById('admin-confirm-ok-btn').textContent = okLabel || 'Yes, Delete';
+      pendingConfirmAction = onConfirm;
+      modal.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
     function attachAdminListeners() {
+      const confirmModal = document.getElementById('admin-confirm-modal');
+      const closeConfirm = () => { pendingConfirmAction = null; confirmModal.classList.add('hidden'); };
+      document.getElementById('admin-confirm-cancel-btn').addEventListener('click', closeConfirm);
+      document.getElementById('admin-confirm-ok-btn').addEventListener('click', () => {
+        const fn = pendingConfirmAction;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+
       document.getElementById('nav-brand-btn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
       document.getElementById('close-lightbox-btn').addEventListener('click', () => document.getElementById('lightbox-modal').classList.add('hidden'));
 
@@ -1243,13 +1282,21 @@
         const delBtn = e.target.closest('.delete-line-btn');
         if (delBtn) {
           const id = delBtn.dataset.deleteLine;
-          state.paymentLines = state.paymentLines.filter(l => l.id !== id);
-          if (state.activeLineId === id) state.activeLineId = state.paymentLines[0].id;
-          saveState();
-          fbDeletePaymentLine(id);
-          fbSyncConfig();
-          renderAdminDashboard();
-          showToast('Custom payment line removed.', 'info');
+          const line = state.paymentLines.find(l => l.id === id);
+          openAdminConfirm(
+            'Remove Payment Line?',
+            `Are you sure you want to delete the payment QR for ${line ? line.payeeName : 'this line'}?`,
+            'Yes, Remove',
+            () => {
+              state.paymentLines = state.paymentLines.filter(l => l.id !== id);
+              if (state.activeLineId === id) state.activeLineId = state.paymentLines[0].id;
+              saveState();
+              fbDeletePaymentLine(id);
+              fbSyncConfig();
+              renderAdminDashboard();
+              showToast('Custom payment line removed.', 'info');
+            }
+          );
         }
       });
 
@@ -1388,15 +1435,39 @@
         const rejBtn = e.target.closest('.reject-reg-btn');
         if (rejBtn) {
           const rec = state.registrations.find(r => r.id === rejBtn.dataset.rejectId);
-          if (rec) { rec.status = 'Rejected'; saveState(); fbUpdateRegistrationStatus(rec, 'Rejected'); renderAdminDashboard(); showToast(`Rejected ${rec.studentName}. Jersey #${rec.jerseyNumber} released back to ${rec.gender} pool.`, 'info'); }
+          if (rec) {
+            openAdminConfirm(
+              'Reject This Booking?',
+              `Are you sure you want to reject ${rec.studentName} (Roll ${rec.rollNo} • ${rec.gender} #${rec.jerseyNumber})? Their jersey number will be released back to the ${rec.gender} pool.`,
+              'Yes, Reject',
+              () => {
+                rec.status = 'Rejected';
+                saveState();
+                fbUpdateRegistrationStatus(rec, 'Rejected');
+                renderAdminDashboard();
+                showToast(`Rejected ${rec.studentName}. Jersey #${rec.jerseyNumber} released back to ${rec.gender} pool.`, 'info');
+              }
+            );
+          }
           return;
         }
         const delBtn = e.target.closest('.delete-reg-btn');
         if (delBtn) {
           const delRec = state.registrations.find(r => r.id === delBtn.dataset.deleteReg);
-          state.registrations = state.registrations.filter(r => r.id !== delBtn.dataset.deleteReg);
-          fbDeleteRegistration(delRec);
-          saveState(); renderAdminDashboard(); showToast('Booking deleted.', 'info');
+          if (delRec) {
+            openAdminConfirm(
+              'Permanently Delete Booking?',
+              `Are you sure you really want to delete ${delRec.studentName} (Roll ${delRec.rollNo} • ${delRec.gender} #${delRec.jerseyNumber} • UTR ${delRec.utr})? This cannot be undone and will release their jersey number.`,
+              'Yes, Delete',
+              () => {
+                state.registrations = state.registrations.filter(r => r.id !== delRec.id);
+                fbDeleteRegistration(delRec);
+                saveState();
+                renderAdminDashboard();
+                showToast('Booking deleted.', 'info');
+              }
+            );
+          }
           return;
         }
         const proofBtn = e.target.closest('.view-proof-btn');
