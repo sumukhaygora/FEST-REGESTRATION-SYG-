@@ -507,7 +507,7 @@
             <h3 class="font-bold text-white text-base">Portal Settings</h3>
             <div>
               <label for="setting-price-input" class="block text-xs font-semibold text-gold-light mb-1.5">Jersey Price (INR ₹)</label>
-              <input id="setting-price-input" type="number" min="1" value="499"
+              <input id="setting-price-input" type="number" min="1" value="650"
                      class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-gold outline-none text-sm font-mono text-white" />
             </div>
             <div>
@@ -643,6 +643,7 @@
     let fbDb = null;
     let fbAuth = null;
     let fbReady = false;
+    let fbLiveSynced = false;
 
     function initFirebaseCore() {
       try {
@@ -695,6 +696,7 @@
         if (d.activeLineId) state.activeLineId = d.activeLineId;
         if (d.adminPin) state.settings.adminPin = String(d.adminPin);
         if (d.viewerPin) state.settings.viewerPin = String(d.viewerPin);
+        saveState();
         if (state.adminUnlocked) renderAdminDashboard();
       }, () => {});
 
@@ -716,15 +718,21 @@
         const holds = [];
         snap.forEach(doc => holds.push({ id: doc.id, ...doc.data() }));
         state.heldNumbers = holds;
+        saveState();
         if (state.adminUnlocked) renderAdminDashboard();
-      }, () => {});
+      }, (err) => { console.error('Admin holds sync error:', err); });
 
       fbDb.collection('registrations').onSnapshot((snap) => {
+        fbLiveSynced = true;
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         state.registrations = list;
+        saveState();
         if (state.adminUnlocked) renderAdminDashboard();
-      }, () => {});
+      }, (err) => {
+        console.error('Admin registrations sync error:', err);
+        showToast('Firebase sync error: ' + (err && err.message ? err.message : 'Check Firestore rules'), 'error');
+      });
     }
 
     function fbSyncConfig() {
@@ -803,7 +811,7 @@
     let state = {
       adminUnlocked: false,
       adminTab: 'payments',
-      settings: { price: 499, adminPin: '2025', viewerPin: 'VIEW25' },
+      settings: { price: 650, adminPin: '2025', viewerPin: 'VIEW25' },
       paymentLines: JSON.parse(JSON.stringify(DEFAULT_PAYMENT_LINES)),
       activeLineId: 'line_nagashree',
       registrations: [],
@@ -1821,7 +1829,7 @@
       attachAdminListeners();
       startAdminFirebaseSync();
       window.addEventListener('storage', (ev) => {
-        if (ev.key === STORAGE_KEY) { loadState(); renderAdminDashboard(); }
+        if (!fbLiveSynced && ev.key === STORAGE_KEY) { loadState(); renderAdminDashboard(); }
       });
       if (typeof lucide !== 'undefined') lucide.createIcons();
     });
