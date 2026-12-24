@@ -358,6 +358,16 @@
             </div>
           </div>
 
+          <div id="already-registered-banner" class="hidden rounded-2xl bg-amber-500/10 border border-gold/45 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs text-amber-100 space-y-0.5">
+              <div class="font-bold text-gold-light">Already Registered</div>
+              <div id="already-registered-text" class="text-gray-300"></div>
+            </div>
+            <button id="already-registered-edit-btn" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-gold text-obsidian font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition">
+              View My Booking
+            </button>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-gold-light mb-2">Jersey Category (Separate # Pools)</label>
@@ -525,6 +535,12 @@
               <i data-lucide="camera" class="w-4 h-4"></i>
               <span>Save QR Screenshot to Gallery</span>
             </button>
+
+            <!-- Quick Trigger: Upload Payment Screenshot right below Save QR -->
+            <label for="screenshot-input" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Upload Payment Screenshot</span>
+            </label>
           </div>
 
           <!-- UPI Deep Links & Auto-Note -->
@@ -617,7 +633,7 @@
 
               <div class="grid grid-cols-1 gap-2 text-xs">
                 <div id="chk-unique-shot" class="rounded-xl bg-obsidian/80 border border-white/10 p-2.5 flex items-center justify-between">
-                  <span class="text-gray-300">1. Unique Screenshot (SHA-256 + Perceptual Hash)</span>
+                  <span class="text-gray-300">1. Exact File Check (SHA-256)</span>
                   <span class="font-bold text-gray-400">Waiting...</span>
                 </div>
                 <div id="chk-utr" class="rounded-xl bg-obsidian/80 border border-white/10 p-2.5 flex items-center justify-between">
@@ -1510,6 +1526,22 @@
         jNameInput.value = firstWord.toUpperCase().slice(0, 14);
         state.form.jerseyName = jNameInput.value;
       }
+      updateAlreadyRegisteredBanner(student.reg);
+    }
+
+    function updateAlreadyRegisteredBanner(regNo) {
+      const banner = document.getElementById('already-registered-banner');
+      const textEl = document.getElementById('already-registered-text');
+      if (!banner || !textEl) return;
+      const existing = regNo ? state.registrations.find(r => r.regNo === regNo && r.status !== 'Rejected') : null;
+      if (existing) {
+        textEl.textContent = `Booked ${existing.gender} #${existing.jerseyNumber} • Size ${existing.size} • Back Name "${existing.jerseyName}". Contact the admin if you need any changes.`;
+        banner.dataset.regNo = existing.regNo;
+        banner.classList.remove('hidden');
+      } else {
+        banner.dataset.regNo = '';
+        banner.classList.add('hidden');
+      }
     }
 
     // ==================== 6. SEPARATE PAYMENT PAGE & QR SCREENSHOT TRIGGER ====================
@@ -1730,7 +1762,9 @@
       state.form.paymentFailedDetected = false;
       document.getElementById('fraud-block-banner').classList.add('hidden');
       document.getElementById('utr-auto-badge').classList.add('hidden');
-      document.getElementById('verification-panel').classList.remove('hidden');
+      const verPanel = document.getElementById('verification-panel');
+      verPanel.classList.remove('hidden');
+      verPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
       document.getElementById('ocr-scan-overlay').classList.remove('hidden');
       document.getElementById('ocr-progress-wrap').classList.remove('hidden');
       document.getElementById('screenshot-filename').textContent = file.name;
@@ -1758,17 +1792,16 @@
       const dhash = await computePerceptualDHash(dataUrl);
       state.form.dhash = dhash;
 
-      // CHECK 1: Anti-Duplicate Screenshot (Exact SHA-256 + Perceptual dHash)
+      // CHECK 1: Exact File Duplicate Check (SHA-256 only — perceptual dHash removed so multiple payments from the same phone are allowed; UTR uniqueness enforces anti-duplication)
       const dupShot = state.registrations.find(r => {
         if (r.status === 'Rejected') return false;
         if (r.sha256 && r.sha256 === sha256) return true;
-        if (r.dhash && dhash && hammingDistance(r.dhash, dhash) <= 6) return true;
         return false;
       });
 
       if (dupShot) {
         state.form.fraudBlocked = true;
-        state.form.fraudReason = `DUPLICATE SCREENSHOT BLOCKED! This payment screenshot was already submitted for Roll ${dupShot.rollNo} (${dupShot.studentName}, Booking ${dupShot.id}). Re-uploading or cropping a used screenshot is strictly prohibited.`;
+        state.form.fraudReason = `DUPLICATE FILE BLOCKED! This exact screenshot file was already submitted for Roll ${dupShot.rollNo} (${dupShot.studentName}, Booking ${dupShot.id}). Please upload the new payment screenshot.`;
         setCheckRow('chk-unique-shot', 'fail', 'BLOCKED (Duplicate!)');
         document.getElementById('fraud-block-text').textContent = state.form.fraudReason;
         document.getElementById('fraud-block-banner').classList.remove('hidden');
@@ -2221,7 +2254,8 @@
 
         const existingStudent = state.registrations.find(r => r.regNo === state.form.student.reg && r.status !== 'Rejected');
         if (existingStudent) {
-          showToast(`You already booked ${existingStudent.gender} #${existingStudent.jerseyNumber} (UTR ${existingStudent.utr}). Check "My Booking".`, 'error');
+          showToast(`You already booked ${existingStudent.gender} #${existingStudent.jerseyNumber}. Opening "My Booking" to view your receipt.`, 'info');
+          openMyBookingFor(existingStudent.regNo);
           return;
         }
 
@@ -2344,13 +2378,31 @@
       document.getElementById('open-tracker-btn').addEventListener('click', () => document.getElementById('tracker-modal').classList.remove('hidden'));
       document.getElementById('close-tracker-btn').addEventListener('click', () => document.getElementById('tracker-modal').classList.add('hidden'));
 
-      document.getElementById('tracker-search-btn').addEventListener('click', () => {
+      function openMyBookingFor(query) {
+        const modal = document.getElementById('tracker-modal');
+        const input = document.getElementById('tracker-query-input');
+        modal.classList.remove('hidden');
+        if (query) {
+          input.value = query;
+          renderTrackerLookup(query);
+        }
+      }
+
+      const alreadyEditBtn = document.getElementById('already-registered-edit-btn');
+      if (alreadyEditBtn) {
+        alreadyEditBtn.addEventListener('click', () => {
+          const regNo = document.getElementById('already-registered-banner').dataset.regNo || '';
+          openMyBookingFor(regNo);
+        });
+      }
+
+      function renderTrackerLookup(rawQuery) {
         loadState();
-        const q = document.getElementById('tracker-query-input').value.trim().toLowerCase();
+        const q = (rawQuery !== undefined ? rawQuery : document.getElementById('tracker-query-input').value).trim().toLowerCase();
         const box = document.getElementById('tracker-result-box');
         if (!q) return;
         const found = state.registrations.slice().reverse().find(r =>
-          r.rollNo.toLowerCase() === q || r.regNo.toLowerCase() === q || r.studentName.toLowerCase().includes(q)
+          (r.rollNo || '').toLowerCase() === q || (r.regNo || '').toLowerCase() === q || (r.studentName || '').toLowerCase().includes(q)
         );
         if (!found) {
           box.innerHTML = `<div class="text-center text-rose-300">No registration found for "<strong>${escapeHtml(q)}</strong>".</div>`;
@@ -2359,14 +2411,25 @@
         const badgeCls = found.status === 'Verified' ? 'text-emerald-300' : (found.status === 'Rejected' ? 'text-rose-400' : 'text-amber-300');
         box.innerHTML = `
           <div class="w-full space-y-2">
-            <div class="flex justify-between"><span class="text-gray-400">Student</span><span class="font-bold text-white">${escapeHtml(found.studentName)}</span></div>
-            <div class="flex justify-between"><span class="text-gray-400">Jersey</span><span class="font-bold text-gold-light">${escapeHtml(found.gender)} • #${escapeHtml(found.jerseyNumber)} (${escapeHtml(found.size)}) • ${escapeHtml(found.jerseyName)}</span></div>
-            <div class="flex justify-between"><span class="text-gray-400">UTR</span><span class="font-mono text-gray-200">${escapeHtml(found.utr)}</span></div>
-            <div class="flex justify-between"><span class="text-gray-400">Status</span><span class="font-extrabold uppercase ${badgeCls}">${escapeHtml(found.status)}</span></div>
-            <button id="tracker-download-pdf-btn" type="button" class="mt-2 w-full py-2.5 rounded-xl bg-gold/20 border border-gold/40 text-gold-light font-bold text-xs">Download PDF Receipt</button>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">Student</span><span class="font-bold text-white text-right">${escapeHtml(found.studentName)}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">Jersey #</span><span class="font-bold text-gold-light">${escapeHtml(found.gender)} • #${escapeHtml(found.jerseyNumber)}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">Size</span><span class="font-bold text-white">${escapeHtml(found.size)}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">Name on Jersey</span><span class="font-bold text-gold-light uppercase">${escapeHtml(found.jerseyName)}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">UTR</span><span class="font-mono text-gray-200">${escapeHtml(found.utr)}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">Status</span><span class="font-extrabold uppercase ${badgeCls}">${escapeHtml(found.status)}</span></div>
+            <div class="text-[11px] text-gray-400 pt-1">Need to change your jersey size or back name? Contact the admin.</div>
+            <button id="tracker-download-pdf-btn" type="button" class="mt-2 w-full py-2.5 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light font-bold text-xs">Download PDF Receipt</button>
           </div>
         `;
         document.getElementById('tracker-download-pdf-btn').addEventListener('click', () => downloadPdfReceipt(found));
+      }
+
+      document.getElementById('tracker-search-btn').addEventListener('click', () => renderTrackerLookup());
+      document.getElementById('tracker-query-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          renderTrackerLookup();
+        }
       });
     }
 
