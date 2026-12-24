@@ -290,7 +290,8 @@
   <script>
     const STORAGE_KEY = 'aristeons_jersey_portal_v1';
     const SYNC_CHANNEL = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('aristeons_jersey_sync') : null;
-    const SIZES = ['36 (XS)', '38 (S)', '40 (M)', '42 (L)', '44 (XL)', '46 (XXL)', '48 (3XL)'];
+    const SIZES = ['34', '36', '38', '40', '42', '44', '46', '48'];
+    function normalizeSize(s) { const m = String(s || '').match(/\d{2}/); return m ? m[0] : String(s || ''); }
 
     // ==================== LIVE FIREBASE CONNECTION (fest-registration-99967) ====================
     const FIREBASE_CONFIG = {
@@ -545,7 +546,7 @@
       const active = viewerState.registrations.filter(r => r.status !== 'Rejected');
       const total = active.length || 1;
       wrap.innerHTML = SIZES.map(sz => {
-        const cnt = active.filter(r => r.size === sz).length;
+        const cnt = active.filter(r => normalizeSize(r.size) === sz).length;
         const pct = Math.round((cnt / total) * 100);
         return `
           <div class="space-y-1">
