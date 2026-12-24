@@ -305,6 +305,7 @@
     let fbDb = null;
     let fbAuth = null;
     let fbReady = false;
+    let fbLiveSynced = false;
 
     function initFirebaseCore() {
       try {
@@ -349,11 +350,12 @@
         }
       }, () => {});
       fbDb.collection('registrations').onSnapshot((snap) => {
+        fbLiveSynced = true;
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         viewerState.registrations = list;
         renderAll();
-      }, () => {});
+      }, (err) => { console.error('Viewer registrations sync error:', err); });
 
       fbDb.collection('holds').onSnapshot((snap) => {
         const holds = [];
@@ -675,10 +677,10 @@
         document.getElementById('v-lightbox-modal').classList.add('hidden');
       });
 
-      window.addEventListener('storage', (ev) => { if (ev.key === STORAGE_KEY) readLiveSnapshot(false); });
-      window.addEventListener('focus', () => readLiveSnapshot(false));
-      if (SYNC_CHANNEL) SYNC_CHANNEL.onmessage = () => readLiveSnapshot(false);
-      setInterval(() => readLiveSnapshot(false), 2000);
+      window.addEventListener('storage', (ev) => { if (!fbLiveSynced && ev.key === STORAGE_KEY) readLiveSnapshot(false); });
+      window.addEventListener('focus', () => { if (!fbLiveSynced) readLiveSnapshot(false); });
+      if (SYNC_CHANNEL) SYNC_CHANNEL.onmessage = () => { if (!fbLiveSynced) readLiveSnapshot(false); };
+      setInterval(() => { if (!fbLiveSynced) readLiveSnapshot(false); }, 2000);
     });
   </script>
 </body>
