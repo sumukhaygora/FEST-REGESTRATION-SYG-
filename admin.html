@@ -563,6 +563,7 @@
         <div>
           <label for="admin-edit-size" class="block text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1.5">Jersey Size</label>
           <select id="admin-edit-size" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/20 focus:border-gold outline-none text-sm text-white font-semibold">
+            <option value="34 (2XS)">34 (2XS)</option>
             <option value="36 (XS)">36 (XS)</option>
             <option value="38 (S)">38 (S)</option>
             <option value="40 (M)">40 (M)</option>
@@ -626,7 +627,7 @@
       }
     ];
 
-    const SIZES = ['36 (XS)', '38 (S)', '40 (M)', '42 (L)', '44 (XL)', '46 (XXL)', '48 (3XL)'];
+    const SIZES = ['34 (2XS)', '36 (XS)', '38 (S)', '40 (M)', '42 (L)', '44 (XL)', '46 (XXL)', '48 (3XL)'];
     const STORAGE_KEY = 'aristeons_jersey_portal_v1';
     const SYNC_CHANNEL = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('aristeons_jersey_sync') : null;
 
@@ -1428,7 +1429,7 @@
             editingRegId = rec.id;
             document.getElementById('admin-edit-reg-meta').textContent = `${rec.studentName} (Roll ${rec.rollNo} • ${rec.gender} #${rec.jerseyNumber})`;
             document.getElementById('admin-edit-jname').value = rec.jerseyName || '';
-            document.getElementById('admin-edit-size').value = SIZES.includes(rec.size) ? rec.size : SIZES[2];
+            document.getElementById('admin-edit-size').value = SIZES.includes(rec.size) ? rec.size : '40 (M)';
             adminEditModal.classList.remove('hidden');
             document.getElementById('admin-edit-jname').focus();
           }
