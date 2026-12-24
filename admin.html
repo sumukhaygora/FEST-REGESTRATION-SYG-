@@ -544,6 +544,42 @@
     </div>
   </div>
 
+  <!-- Admin Edit Jersey Name & Size Modal -->
+  <div id="admin-edit-reg-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 border border-gold/40">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="font-display font-bold text-lg text-gold-light">Edit Jersey Name &amp; Size</h3>
+          <div id="admin-edit-reg-meta" class="text-[11px] text-gray-400 mt-0.5"></div>
+        </div>
+        <button id="close-admin-edit-btn" type="button" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="admin-edit-jname" class="block text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1.5">Name Printed on Back</label>
+          <input id="admin-edit-jname" type="text" maxlength="16" placeholder="e.g. ARJUN"
+                 class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/20 focus:border-gold outline-none text-sm text-white uppercase font-bold tracking-wider" />
+        </div>
+        <div>
+          <label for="admin-edit-size" class="block text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1.5">Jersey Size</label>
+          <select id="admin-edit-size" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/20 focus:border-gold outline-none text-sm text-white font-semibold">
+            <option value="36 (XS)">36 (XS)</option>
+            <option value="38 (S)">38 (S)</option>
+            <option value="40 (M)">40 (M)</option>
+            <option value="42 (L)">42 (L)</option>
+            <option value="44 (XL)">44 (XL)</option>
+            <option value="46 (XXL)">46 (XXL)</option>
+            <option value="48 (3XL)">48 (3XL)</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-2.5 pt-2">
+        <button id="save-admin-edit-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-gold text-obsidian font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition">Save Changes</button>
+        <button id="cancel-admin-edit-btn" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-gray-200">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="app-layer border-t border-white/10 py-6 text-center text-xs text-gray-500">
     <div class="max-w-7xl mx-auto px-4">
       ARISTEONS '25 Fest Jersey Registration Portal • Sapthagiri Institute of Medical Sciences &amp; Research Centre (SIMS &amp; RC), Bangalore
@@ -704,6 +740,24 @@
       const key = `${hold.gender}_${hold.jerseyNumber}`;
       fbDb.collection('holds').doc(key).delete().catch(() => {});
       if (hold.id && hold.id !== key) fbDb.collection('holds').doc(hold.id).delete().catch(() => {});
+    }
+
+    async function fbUpdateRegistrationDetails(rec, newName, newSize) {
+      if (!fbDb || !rec) return { ok: true, localOnly: true };
+      try {
+        if (fbAuth && !fbAuth.currentUser) {
+          await fbAuth.signInAnonymously();
+        }
+        await fbDb.collection('registrations').doc(rec.id).update({
+          jerseyName: newName,
+          size: newSize,
+          updatedAt: Date.now()
+        });
+        return { ok: true };
+      } catch (err) {
+        console.error('Admin Firebase detail update failed:', err);
+        return { ok: false, error: err && err.message ? err.message : 'Unable to save to Firebase.' };
+      }
     }
 
     function fbUpdateRegistrationStatus(rec, newStatus) {
@@ -1037,6 +1091,7 @@
             <td class="p-3.5"><span class="px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase ${badgeCls}">${escapeHtml(r.status)}</span></td>
             <td class="p-3.5 text-right">
               <div class="inline-flex items-center gap-1.5">
+                <button type="button" data-edit-reg="${r.id}" class="edit-reg-btn px-2.5 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/30 text-gold-light border border-gold/40 font-bold text-[11px]" title="Edit Jersey Name &amp; Size">Edit</button>
                 ${r.status !== 'Verified' ? `<button type="button" data-verify-id="${r.id}" class="verify-reg-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/40 font-bold text-[11px]">Verify</button>` : ''}
                 ${r.status !== 'Rejected' ? `<button type="button" data-reject-id="${r.id}" class="reject-reg-btn px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-400/40 font-bold text-[11px]">Reject</button>` : ''}
                 <button type="button" data-delete-reg="${r.id}" class="delete-reg-btn p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/25 text-gray-400 hover:text-rose-300" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -1279,7 +1334,51 @@
         document.getElementById(id).addEventListener('change', renderRegistrationsTable);
       });
 
+      let editingRegId = null;
+      const adminEditModal = document.getElementById('admin-edit-reg-modal');
+      const closeAdminEdit = () => { editingRegId = null; adminEditModal.classList.add('hidden'); };
+      document.getElementById('close-admin-edit-btn').addEventListener('click', closeAdminEdit);
+      document.getElementById('cancel-admin-edit-btn').addEventListener('click', closeAdminEdit);
+      document.getElementById('save-admin-edit-btn').addEventListener('click', async () => {
+        const rec = state.registrations.find(r => r.id === editingRegId);
+        if (!rec) return;
+        const newName = (document.getElementById('admin-edit-jname').value || '').trim().toUpperCase().slice(0, 16);
+        const newSize = document.getElementById('admin-edit-size').value;
+        if (!newName) { showToast('Please enter the name to print on the back.', 'error'); return; }
+        if (!SIZES.includes(newSize)) { showToast('Please select a valid jersey size.', 'error'); return; }
+        const saveBtn = document.getElementById('save-admin-edit-btn');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+        const res = await fbUpdateRegistrationDetails(rec, newName, newSize);
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Changes';
+        if (!res.ok) {
+          showToast(`Could not update in Firebase: ${res.error}`, 'error');
+          return;
+        }
+        rec.jerseyName = newName;
+        rec.size = newSize;
+        rec.updatedAt = Date.now();
+        saveState();
+        renderAdminDashboard();
+        closeAdminEdit();
+        showToast(`Updated ${rec.studentName}: Size ${newSize}, Back Name "${newName}".`, 'success');
+      });
+
       document.getElementById('admin-registrations-tbody').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('.edit-reg-btn');
+        if (editBtn) {
+          const rec = state.registrations.find(r => r.id === editBtn.dataset.editReg);
+          if (rec) {
+            editingRegId = rec.id;
+            document.getElementById('admin-edit-reg-meta').textContent = `${rec.studentName} (Roll ${rec.rollNo} • ${rec.gender} #${rec.jerseyNumber})`;
+            document.getElementById('admin-edit-jname').value = rec.jerseyName || '';
+            document.getElementById('admin-edit-size').value = SIZES.includes(rec.size) ? rec.size : SIZES[2];
+            adminEditModal.classList.remove('hidden');
+            document.getElementById('admin-edit-jname').focus();
+          }
+          return;
+        }
         const verBtn = e.target.closest('.verify-reg-btn');
         if (verBtn) {
           const rec = state.registrations.find(r => r.id === verBtn.dataset.verifyId);
