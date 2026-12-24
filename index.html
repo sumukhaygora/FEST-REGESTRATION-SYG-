@@ -228,7 +228,7 @@
                 <div class="text-[11px] text-gray-400 uppercase tracking-wider">Jerseys Booked</div>
               </div>
               <div class="glass-panel rounded-2xl p-3 text-center">
-                <div class="text-xl sm:text-2xl font-extrabold text-rose-400" id="hero-stat-price">₹499</div>
+                <div class="text-xl sm:text-2xl font-extrabold text-rose-400" id="hero-stat-price">₹650</div>
                 <div class="text-[11px] text-gray-400 uppercase tracking-wider">Fest Price</div>
               </div>
             </div>
@@ -498,7 +498,7 @@
         </div>
         <div class="sm:text-right">
           <div class="text-[10px] uppercase text-gray-400">Amount Due</div>
-          <div id="pay-amount-badge" class="text-xl font-extrabold gold-gradient-text">₹499</div>
+          <div id="pay-amount-badge" class="text-xl font-extrabold gold-gradient-text">₹650</div>
         </div>
       </div>
 
@@ -571,7 +571,7 @@
                 <i data-lucide="info" class="w-4 h-4 text-gold"></i> Payment Instructions (Screenshot Only):
               </div>
               <p>1. Tap <strong>Save QR Screenshot to Gallery</strong> to save the active payment QR.</p>
-              <p>2. Open your selected app (PhonePe / GPay / Paytm) → Scan from Gallery → Pay <strong>₹<span id="instr-price-span">499</span></strong>.</p>
+              <p>2. Open your selected app (PhonePe / GPay / Paytm) → Scan from Gallery → Pay <strong>₹<span id="instr-price-span">650</span></strong>.</p>
               <p>3. Upload your <strong>Payment Successful</strong> screenshot below for automatic UTR scanning &amp; verification.</p>
             </div>
           </div>
@@ -1054,6 +1054,7 @@
     let fbDb = null;
     let fbAuth = null;
     let fbReady = false;
+    let fbLiveSynced = false;
 
     function initFirebaseCore() {
       try {
@@ -1097,6 +1098,7 @@
         const d = docSnap.data();
         if (d.price) state.settings.price = Number(d.price);
         if (d.activeLineId) state.activeLineId = d.activeLineId;
+        saveState();
         updateHeroStats();
         if (state.page === 'payment') renderPaymentPage();
       }, () => {});
@@ -1124,17 +1126,20 @@
         const holds = [];
         snap.forEach(doc => holds.push({ id: doc.id, ...doc.data() }));
         state.heldNumbers = holds;
+        saveState();
         renderNumberMatrix();
-      }, () => {});
+      }, (err) => { console.error('Holds sync error:', err); });
 
       // 4. Listen to Live Number Locks & Registrations (First-to-Pay Occupancy)
       fbDb.collection('registrations').onSnapshot((snap) => {
+        fbLiveSynced = true;
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         state.registrations = list;
+        saveState();
         renderNumberMatrix();
         updateHeroStats();
-      }, () => {});
+      }, (err) => { console.error('Registrations sync error:', err); });
     }
 
     async function submitBookingToFirebase(booking) {
@@ -1186,7 +1191,7 @@
     let state = {
       page: 'registration', // 'registration' | 'payment'
       centuryStart: 0,      // 0, 100, 200 ... 900
-      settings: { price: 499, adminPin: '2025' },
+      settings: { price: 650, adminPin: '2025' },
       paymentLines: JSON.parse(JSON.stringify(DEFAULT_PAYMENT_LINES)),
       activeLineId: 'line_nagashree',
       registrations: [],
@@ -1483,7 +1488,7 @@
       const activeBookings = state.registrations.filter(r => r.status !== 'Rejected').length;
       document.getElementById('hero-stat-booked').textContent = String(activeBookings);
       document.getElementById('hero-stat-roster').textContent = '255';
-      document.getElementById('hero-stat-price').textContent = `₹${state.settings.price || 499}`;
+      document.getElementById('hero-stat-price').textContent = `₹${state.settings.price || 650}`;
     }
 
     function setManualMode(enabled) {
@@ -1554,14 +1559,14 @@
 
     function buildUpiUri() {
       const line = getActiveLine();
-      const amount = state.settings.price || 499;
+      const amount = state.settings.price || 650;
       return `upi://pay?pa=${encodeURIComponent(line.upiId)}&pn=${encodeURIComponent(line.payeeName)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(buildUpiNote())}`;
     }
 
     function renderPaymentPage() {
       const s = state.form.student;
       const line = getActiveLine();
-      const price = state.settings.price || 499;
+      const price = state.settings.price || 650;
       const uri = buildUpiUri();
 
       document.getElementById('pay-sum-student').textContent = s ? s.name : '—';
@@ -1606,7 +1611,7 @@
 
     function saveQrScreenshotCard() {
       const line = getActiveLine();
-      const price = state.settings.price || 499;
+      const price = state.settings.price || 650;
       const note = buildUpiNote();
 
       const c = document.createElement('canvas');
@@ -1750,7 +1755,7 @@
 
     async function scanAndVerifyScreenshot(file) {
       const line = getActiveLine();
-      const expectedPrice = String(state.settings.price || 499);
+      const expectedPrice = String(state.settings.price || 650);
 
       // Reset verification state
       state.form.ocrScanning = true;
@@ -2327,7 +2332,7 @@
           size: state.form.size,
           jerseyName: state.form.jerseyName,
           jerseyNumber: state.form.jerseyNumber,
-          amount: state.settings.price || 499,
+          amount: state.settings.price || 650,
           paymentLineId: activeLine.id,
           paymentLinePayee: activeLine.payeeName,
           paymentLineUpi: activeLine.upiId,
@@ -2445,6 +2450,7 @@
       attachListeners();
       startStudentFirebaseSync();
       function syncFromStorageIfChanged() {
+        if (fbLiveSynced) return;
         try {
           const raw = localStorage.getItem(STORAGE_KEY) || '';
           if (raw !== lastStorageSnapshot) {
