@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARISTEONS '25 — Live Jersey Registrations & Proof Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.5/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.5/firebase-firestore-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            obsidian: '#060609',
+            onyx: '#0D0D12',
+            crimson: {
+              DEFAULT: '#B11226',
+              glow: '#E11D48',
+              deep: '#5C0A15',
+            },
+            gold: {
+              DEFAULT: '#D4AF37',
+              light: '#F5DFA2',
+              dark: '#997B1E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060609;
+      color: #F3F4F6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .topo-bg {
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(177, 18, 38, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 10%, rgba(212, 175, 55, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(177, 18, 38, 0.14) 0%, transparent 50%),
+        repeating-radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.03) 0px, rgba(212, 175, 55, 0.03) 1px, transparent 1px, transparent 22px);
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #FFF3C4 0%, #D4AF37 45%, #B8860B 75%, #F6E2A8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(18, 18, 25, 0.88) 0%, rgba(10, 10, 15, 0.94) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(212, 175, 55, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 243, 196, 0.08);
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0A0A0E; }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.3); border-radius: 999px; }
+    #three-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .app-layer { position: relative; z-index: 10; }
+  </style>
+</head>
+<body class="topo-bg min-h-screen selection:bg-gold selection:text-obsidian">
+  <canvas id="three-bg"></canvas>
+
+  <!-- Header -->
+  <header class="app-layer sticky top-0 z-40 border-b border-gold/20 bg-obsidian/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-crimson via-crimson-deep to-obsidian border border-gold/50 flex items-center justify-center shadow-lg shadow-crimson/20">
+          <i data-lucide="eye" class="w-5 h-5 text-gold-light"></i>
+        </div>
+        <div>
+          <div class="font-display font-extrabold tracking-widest text-sm sm:text-base gold-gradient-text leading-none">ARISTEONS '25</div>
+          <div class="text-[10px] tracking-[0.2em] uppercase text-gray-400 mt-0.5">SIMS &amp; RC • Live Observer Portal</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        </span>
+        <button id="refresh-viewer-btn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-white/5 hover:bg-gold/15 border border-white/15 hover:border-gold/40 text-xs font-semibold text-gold-light flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+        <button id="viewer-lock-btn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>Lock</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-layer py-8 pb-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <!-- Viewer Password Lock Screen -->
+      <div id="viewer-lock-screen" class="max-w-md mx-auto my-12 glass-panel rounded-3xl p-7 text-center space-y-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-crimson/25 border border-gold/40 flex items-center justify-center">
+          <i data-lucide="key-round" class="w-7 h-7 text-gold-light"></i>
+        </div>
+        <div>
+          <h2 class="font-display text-2xl font-extrabold text-white">Observer Portal Login</h2>
+          <p class="text-xs text-gray-400 mt-1">Enter the Viewer Password to inspect live registrations &amp; payment proofs</p>
+        </div>
+        <div class="space-y-3">
+          <input id="viewer-pin-input" type="password" placeholder="Enter Viewer Password"
+                 class="w-full px-4 py-3.5 rounded-2xl bg-obsidian border border-gold/30 focus:border-gold outline-none text-center text-base tracking-[0.25em] font-mono text-white" />
+          <div id="viewer-pin-error" class="hidden text-xs font-semibold text-rose-400">Incorrect Viewer Password. Please try again.</div>
+          <button id="viewer-unlock-btn" type="button" class="w-full py-3.5 rounded-2xl font-extrabold text-sm uppercase tracking-wider text-obsidian bg-gradient-to-r from-gold-dark via-gold to-gold-light hover:brightness-110 transition">
+            Unlock Observer Portal
+          </button>
+          <p class="text-[11px] text-gray-500">Default Viewer Password: <span class="font-mono text-gold-light">VIEW25</span> (changeable in Admin Settings)</p>
+        </div>
+      </div>
+
+      <div id="viewer-dashboard" class="hidden space-y-6">
+      <!-- Title & Read-Only Notice -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-[0.22em] text-gold">Live Transparency Dashboard</div>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Jersey Registrations &amp; Proof Viewer</h1>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-[11px] text-gray-400 uppercase tracking-wider">Registered</div>
+          <div id="v-kpi-total" class="text-2xl font-extrabold text-white mt-1">0</div>
+          <div class="text-[10px] text-gray-500 mt-0.5">Out of 255 students</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-[11px] text-gray-400 uppercase tracking-wider">Verified Paid</div>
+          <div id="v-kpi-verified" class="text-2xl font-extrabold text-emerald-400 mt-1">0</div>
+          <div class="text-[10px] text-gray-500 mt-0.5">Confirmed slots</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-[11px] text-gray-400 uppercase tracking-wider">Pending Review</div>
+          <div id="v-kpi-pending" class="text-2xl font-extrabold text-amber-400 mt-1">0</div>
+          <div class="text-[10px] text-gray-500 mt-0.5">Awaiting admin</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-[11px] text-gray-400 uppercase tracking-wider">Boys / Girls</div>
+          <div id="v-kpi-split" class="text-2xl font-extrabold text-rose-300 mt-1">0 / 0</div>
+          <div class="text-[10px] text-gray-500 mt-0.5">Active bookings</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-[11px] text-gray-400 uppercase tracking-wider">Admin Holds</div>
+          <div id="v-kpi-holds" class="text-2xl font-extrabold text-purple-300 mt-1">0</div>
+          <div class="text-[10px] text-gray-500 mt-0.5">Reserved numbers</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-[11px] text-gray-400 uppercase tracking-wider">Verified Total</div>
+          <div id="v-kpi-revenue" class="text-2xl font-extrabold gold-gradient-text mt-1">₹0</div>
+          <div id="v-last-sync" class="text-[10px] text-gray-500 mt-0.5">Live synced</div>
+        </div>
+      </div>
+
+      <!-- Read-Only Navigation Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+        <button type="button" data-vtab="registrations" class="viewer-tab px-4 py-2 rounded-xl text-xs font-bold bg-gold text-obsidian transition">
+          Registered Students &amp; Screenshot Proofs
+        </button>
+        <button type="button" data-vtab="numbers" class="viewer-tab px-4 py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition">
+          Boys vs. Girls Number Matrix (0–999)
+        </button>
+        <button type="button" data-vtab="sizes" class="viewer-tab px-4 py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition">
+          Size Count Summary
+        </button>
+      </div>
+
+      <!-- TAB 1: REGISTERED STUDENTS & PROOF VIEWER (STRICTLY READ-ONLY) -->
+      <section id="vpanel-registrations" class="space-y-4">
+        <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[210px]">
+            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="v-search-input" type="text" placeholder="Search Name, Roll No., Reg No., UTR, or Jersey #..."
+                   class="w-full pl-9 pr-3 py-2 rounded-xl bg-obsidian border border-white/15 focus:border-gold outline-none text-xs text-white" />
+          </div>
+          <select id="v-filter-status" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white outline-none">
+            <option value="ALL">All Statuses</option>
+            <option value="Verified">Verified Only</option>
+            <option value="Pending">Pending Only</option>
+            <option value="Rejected">Rejected Only</option>
+          </select>
+          <select id="v-filter-gender" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white outline-none">
+            <option value="ALL">Boys &amp; Girls</option>
+            <option value="Boys">Boys Only</option>
+            <option value="Girls">Girls Only</option>
+          </select>
+        </div>
+
+        <div class="glass-panel rounded-3xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/10 bg-white/[0.03] text-gray-400 uppercase tracking-wider text-[10px]">
+                  <th class="p-3.5"># &amp; Student</th>
+                  <th class="p-3.5">Pool, Size &amp; Jersey</th>
+                  <th class="p-3.5">Payment Method &amp; UTR</th>
+                  <th class="p-3.5">Paid To</th>
+                  <th class="p-3.5">Status</th>
+                  <th class="p-3.5 text-right">Screenshot Proof</th>
+                </tr>
+              </thead>
+              <tbody id="v-registrations-tbody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: READ-ONLY 0-999 NUMBER MATRIX -->
+      <section id="vpanel-numbers" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="v-century-tabs" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-3 text-[11px] text-gray-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500/40 border border-emerald-400 inline-block"></span> Verified</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-500/40 border border-amber-400 inline-block"></span> Pending</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-purple-500/50 border border-purple-400 inline-block"></span> Held</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-panel rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-white text-sm flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-gold"></span> Boys Pool (0–999)
+              </h2>
+              <span id="v-boys-count" class="text-xs font-mono text-gold-light">0 Occupied</span>
+            </div>
+            <div id="v-boys-matrix" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+          </div>
+          <div class="glass-panel rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-white text-sm flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-crimson-glow"></span> Girls Pool (0–999)
+              </h2>
+              <span id="v-girls-count" class="text-xs font-mono text-rose-300">0 Occupied</span>
+            </div>
+            <div id="v-girls-matrix" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: READ-ONLY SIZE COUNT SUMMARY -->
+      <section id="vpanel-sizes" class="hidden">
+        <div class="glass-panel rounded-3xl p-6 max-w-3xl space-y-4">
+          <h2 class="font-bold text-white text-base">Active Jersey Size Distribution</h2>
+          <div id="v-size-bars" class="space-y-3"></div>
+        </div>
+      </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Read-Only Screenshot Proof Lightbox -->
+  <div id="v-lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-xl w-full p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div id="v-lightbox-title" class="text-sm font-bold text-gold-light">Payment Screenshot Proof</div>
+          <div id="v-lightbox-sub" class="text-[11px] font-mono text-gray-400"></div>
+        </div>
+        <button id="v-close-lightbox-btn" type="button" class="text-gray-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="bg-obsidian rounded-2xl p-2 flex items-center justify-center max-h-[70vh] overflow-hidden border border-white/10">
+        <img id="v-lightbox-img" src="" alt="Payment proof screenshot" class="max-h-[65vh] w-auto object-contain rounded-xl" />
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-layer border-t border-white/10 py-6 text-center text-xs text-gray-500">
+    <div class="max-w-7xl mx-auto px-4">
+      ARISTEONS '25 Live Jersey Registration Tracker • SIMS &amp; RC, Bangalore
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'aristeons_jersey_portal_v1';
+    const SYNC_CHANNEL = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('aristeons_jersey_sync') : null;
+    const SIZES = ['36 (XS)', '38 (S)', '40 (M)', '42 (L)', '44 (XL)', '46 (XXL)', '48 (3XL)'];
+
+    // ==================== LIVE FIREBASE CONNECTION (fest-registration-99967) ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAPyll0QlI8rlStvAR9iilgfuqj_jR4fxg",
+      authDomain: "fest-registration-99967.firebaseapp.com",
+      projectId: "fest-registration-99967",
+      storageBucket: "fest-registration-99967.firebasestorage.app",
+      messagingSenderId: "948369944025",
+      appId: "1:948369944025:web:1378cc48bdd7c240a0fdc8",
+      measurementId: "G-GW8Y0MNVKT"
+    };
+    let fbDb = null;
+    let fbAuth = null;
+    let fbReady = false;
+
+    function initFirebaseCore() {
+      try {
+        if (typeof firebase === 'undefined') return false;
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbDb = firebase.firestore();
+        fbAuth = firebase.auth();
+        fbReady = true;
+        return true;
+      } catch (e) {
+        fbReady = false;
+        return false;
+      }
+    }
+
+    function compressImageDataUrl(dataUrl, maxW = 720, quality = 0.72) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    async function startViewerFirebaseSync() {
+      if (!initFirebaseCore()) return;
+      try {
+        if (!fbAuth.currentUser) await fbAuth.signInAnonymously();
+      } catch (e) {}
+
+      // Strictly READ-ONLY real-time listeners — ZERO write calls exist in this portal!
+      fbDb.collection('config').doc('portal').onSnapshot((docSnap) => {
+        if (docSnap.exists && docSnap.data().viewerPin) {
+          viewerState.viewerPin = String(docSnap.data().viewerPin);
+        }
+      }, () => {});
+      fbDb.collection('registrations').onSnapshot((snap) => {
+        const list = [];
+        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+        viewerState.registrations = list;
+        renderAll();
+      }, () => {});
+
+      fbDb.collection('holds').onSnapshot((snap) => {
+        const holds = [];
+        snap.forEach(doc => holds.push({ id: doc.id, ...doc.data() }));
+        viewerState.heldNumbers = holds;
+        renderAll();
+      }, () => {});
+    }
+
+
+    // Strictly read-only state — NO saveState() function exists in this portal!
+    let viewerState = {
+      unlocked: false,
+      viewerPin: 'VIEW25',
+      tab: 'registrations',
+      centuryStart: 0,
+      registrations: [],
+      heldNumbers: [],
+      lastRaw: ''
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function readLiveSnapshot(forceRender = false) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || '';
+        if (!forceRender && raw === viewerState.lastRaw) return;
+        viewerState.lastRaw = raw;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          viewerState.registrations = Array.isArray(parsed.registrations) ? parsed.registrations : [];
+          viewerState.heldNumbers = Array.isArray(parsed.heldNumbers) ? parsed.heldNumbers : [];
+          if (parsed.settings && parsed.settings.viewerPin) viewerState.viewerPin = String(parsed.settings.viewerPin);
+        } else {
+          viewerState.registrations = [];
+          viewerState.heldNumbers = [];
+        }
+        renderAll();
+      } catch (e) {}
+    }
+
+    function getTakenMap(gender) {
+      const map = {};
+      viewerState.heldNumbers.forEach(h => {
+        if (h.gender === gender) {
+          map[String(parseInt(h.jerseyNumber, 10))] = {
+            studentName: h.note || 'Reserved',
+            regNo: 'HELD',
+            status: 'Held',
+            isHeld: true
+          };
+        }
+      });
+      viewerState.registrations.forEach(r => {
+        if (r.gender === gender && r.status !== 'Rejected') {
+          map[String(parseInt(r.jerseyNumber, 10))] = r;
+        }
+      });
+      return map;
+    }
+
+    function renderAll() {
+      const regs = viewerState.registrations;
+      const active = regs.filter(r => r.status !== 'Rejected');
+      const verified = regs.filter(r => r.status === 'Verified');
+      const pending = regs.filter(r => r.status === 'Pending');
+      const boys = active.filter(r => r.gender === 'Boys').length;
+      const girls = active.filter(r => r.gender === 'Girls').length;
+      const rev = verified.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+
+      document.getElementById('v-kpi-total').textContent = String(active.length);
+      document.getElementById('v-kpi-verified').textContent = String(verified.length);
+      document.getElementById('v-kpi-pending').textContent = String(pending.length);
+      document.getElementById('v-kpi-split').textContent = `${boys} / ${girls}`;
+      document.getElementById('v-kpi-holds').textContent = String(viewerState.heldNumbers.length);
+      document.getElementById('v-kpi-revenue').textContent = `₹${rev.toLocaleString('en-IN')}`;
+      document.getElementById('v-last-sync').textContent = `Synced ${new Date().toLocaleTimeString()}`;
+
+      renderTable();
+      renderMatrices();
+      renderSizes();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('v-registrations-tbody');
+      const q = (document.getElementById('v-search-input').value || '').trim().toLowerCase();
+      const statusF = document.getElementById('v-filter-status').value;
+      const genderF = document.getElementById('v-filter-gender').value;
+
+      const rows = viewerState.registrations
+        .slice()
+        .sort((a, b) => a.timestamp - b.timestamp)
+        .filter(r => {
+          if (statusF !== 'ALL' && r.status !== statusF) return false;
+          if (genderF !== 'ALL' && r.gender !== genderF) return false;
+          if (q) {
+            const hay = `${r.studentName} ${r.rollNo} ${r.regNo} ${r.utr} ${r.jerseyNumber} ${r.jerseyName}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-400">No registrations recorded yet. New bookings from the Student Portal appear here automatically in real time.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const badgeCls = r.status === 'Verified'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+          : (r.status === 'Rejected' ? 'bg-rose-500/15 text-rose-300 border-rose-400/40' : 'bg-amber-500/15 text-amber-300 border-amber-400/40');
+        return `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="p-3.5">
+              <div class="font-bold text-white">${idx + 1}. ${escapeHtml(r.studentName)}</div>
+              <div class="text-[11px] font-mono text-gray-400">Roll ${escapeHtml(r.rollNo)} • ${escapeHtml(r.regNo)}</div>
+              <div class="text-[10px] text-gray-500">${new Date(r.timestamp).toLocaleString()}</div>
+            </td>
+            <td class="p-3.5">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md font-bold text-[10px] ${r.gender === 'Boys' ? 'bg-gold/15 text-gold-light' : 'bg-crimson/25 text-rose-200'}">${escapeHtml(r.gender)}</span>
+                <span class="font-mono font-extrabold text-sm text-gold-light">#${escapeHtml(r.jerseyNumber)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white/10 text-white font-bold text-[10px]">${escapeHtml(r.size)}</span>
+              </div>
+              <div class="text-[11px] text-gray-300 mt-1 uppercase tracking-wider">${escapeHtml(r.jerseyName)}</div>
+            </td>
+            <td class="p-3.5">
+              <div class="font-mono text-emerald-300 font-semibold">${escapeHtml(r.utr)}</div>
+              <div class="text-[11px] text-gray-400">${escapeHtml(r.paymentMethod || 'UPI Screenshot')} • ₹${r.amount}</div>
+            </td>
+            <td class="p-3.5">
+              <div class="text-xs text-gray-200 font-medium">${escapeHtml(r.paymentLinePayee)}</div>
+              <div class="text-[10px] font-mono text-gray-400">${escapeHtml(r.paymentLineUpi)}</div>
+            </td>
+            <td class="p-3.5">
+              <span class="px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase ${badgeCls}">${escapeHtml(r.status)}</span>
+            </td>
+            <td class="p-3.5 text-right">
+              ${r.screenshotData
+                ? `<button type="button" data-proof-id="${r.id}" class="v-view-proof-btn px-3 py-1.5 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light text-[11px] font-bold inline-flex items-center gap-1.5 transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> View Proof</button>`
+                : `<span class="text-gray-500 text-[11px]">No Image</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderMatrices() {
+      const tabsWrap = document.getElementById('v-century-tabs');
+      let tHtml = '';
+      for (let st = 0; st <= 900; st += 100) {
+        const act = viewerState.centuryStart === st;
+        tHtml += `<button type="button" data-vcentury="${st}" class="v-century-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition ${
+          act ? 'bg-gold text-obsidian border-gold-light' : 'bg-obsidian/80 text-gray-400 border-white/10 hover:text-white'
+        }">${st}–${st + 99}</button>`;
+      }
+      tabsWrap.innerHTML = tHtml;
+
+      ['Boys', 'Girls'].forEach(gender => {
+        const takenMap = getTakenMap(gender);
+        const count = Object.keys(takenMap).length;
+        document.getElementById(gender === 'Boys' ? 'v-boys-count' : 'v-girls-count').textContent = `${count} Occupied`;
+        const grid = document.getElementById(gender === 'Boys' ? 'v-boys-matrix' : 'v-girls-matrix');
+        let html = '';
+        for (let i = viewerState.centuryStart; i <= viewerState.centuryStart + 99; i++) {
+          const num = String(i);
+          const owner = takenMap[num];
+          let cls = 'bg-white/[0.02] border-white/10 text-gray-600';
+          if (owner) {
+            if (owner.isHeld) cls = 'bg-purple-500/30 border-purple-400/70 text-purple-100';
+            else if (owner.status === 'Verified') cls = 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200';
+            else cls = 'bg-amber-500/20 border-amber-400/50 text-amber-200';
+          }
+          html += `<div title="${owner ? escapeHtml(`${owner.studentName} (${owner.regNo}) • ${owner.status}`) : 'Available'}"
+                        class="py-1.5 rounded-lg text-center font-mono text-[11px] font-bold border ${cls}">${num}</div>`;
+        }
+        grid.innerHTML = html;
+      });
+    }
+
+    function renderSizes() {
+      const wrap = document.getElementById('v-size-bars');
+      const active = viewerState.registrations.filter(r => r.status !== 'Rejected');
+      const total = active.length || 1;
+      wrap.innerHTML = SIZES.map(sz => {
+        const cnt = active.filter(r => r.size === sz).length;
+        const pct = Math.round((cnt / total) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold text-white">Size ${sz}</span>
+              <span class="font-mono text-gold-light">${cnt} (${active.length ? pct : 0}%)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-obsidian overflow-hidden border border-white/10">
+              <div class="h-full rounded-full bg-gradient-to-r from-crimson via-crimson-glow to-gold transition-all duration-500" style="width:${active.length ? pct : 0}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function initThreeBackground() {
+      const canvas = document.getElementById('three-bg');
+      if (!canvas || typeof THREE === 'undefined') return;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 55;
+
+      const count = 150;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const spd = new Float32Array(count);
+      const cGold = new THREE.Color('#D4AF37'), cCrimson = new THREE.Color('#E11D48');
+      for (let i = 0; i < count; i++) {
+        pos[i*3] = (Math.random()-0.5)*140; pos[i*3+1] = (Math.random()-0.5)*90; pos[i*3+2] = (Math.random()-0.5)*50;
+        spd[i] = 0.025 + Math.random()*0.06;
+        const c = Math.random() < 0.7 ? cGold : cCrimson;
+        col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.85, vertexColors: true, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending })));
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+      (function animate() {
+        requestAnimationFrame(animate);
+        const arr = geo.attributes.position.array;
+        for (let i = 0; i < count; i++) {
+          arr[i*3+1] += spd[i];
+          if (arr[i*3+1] > 48) arr[i*3+1] = -48;
+        }
+        geo.attributes.position.needsUpdate = true;
+        renderer.render(scene, camera);
+      })();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeBackground();
+      readLiveSnapshot(true);
+      startViewerFirebaseSync();
+
+      function unlockViewer() {
+        const entered = document.getElementById('viewer-pin-input').value.trim();
+        const errEl = document.getElementById('viewer-pin-error');
+        if (entered === viewerState.viewerPin) {
+          viewerState.unlocked = true;
+          errEl.classList.add('hidden');
+          document.getElementById('viewer-pin-input').value = '';
+          document.getElementById('viewer-lock-screen').classList.add('hidden');
+          document.getElementById('viewer-dashboard').classList.remove('hidden');
+          document.getElementById('refresh-viewer-btn').classList.remove('hidden');
+          document.getElementById('viewer-lock-btn').classList.remove('hidden');
+          renderAll();
+        } else {
+          errEl.classList.remove('hidden');
+        }
+      }
+      document.getElementById('viewer-unlock-btn').addEventListener('click', unlockViewer);
+      document.getElementById('viewer-pin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockViewer(); });
+      document.getElementById('viewer-lock-btn').addEventListener('click', () => {
+        viewerState.unlocked = false;
+        document.getElementById('viewer-dashboard').classList.add('hidden');
+        document.getElementById('refresh-viewer-btn').classList.add('hidden');
+        document.getElementById('viewer-lock-btn').classList.add('hidden');
+        document.getElementById('viewer-lock-screen').classList.remove('hidden');
+      });
+      document.getElementById('refresh-viewer-btn').addEventListener('click', () => readLiveSnapshot(true));
+      document.querySelectorAll('.viewer-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          viewerState.tab = btn.dataset.vtab;
+          document.querySelectorAll('.viewer-tab').forEach(b => {
+            b.className = b.dataset.vtab === viewerState.tab
+              ? 'viewer-tab px-4 py-2 rounded-xl text-xs font-bold bg-gold text-obsidian transition'
+              : 'viewer-tab px-4 py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition';
+          });
+          ['registrations', 'numbers', 'sizes'].forEach(t => {
+            document.getElementById(`vpanel-${t}`).classList.toggle('hidden', t !== viewerState.tab);
+          });
+        });
+      });
+
+      ['v-search-input', 'v-filter-status', 'v-filter-gender'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTable);
+        document.getElementById(id).addEventListener('change', renderTable);
+      });
+
+      document.getElementById('v-century-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.v-century-btn');
+        if (!btn) return;
+        viewerState.centuryStart = parseInt(btn.dataset.vcentury, 10);
+        renderMatrices();
+      });
+
+      document.getElementById('v-registrations-tbody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.v-view-proof-btn');
+        if (!btn) return;
+        const rec = viewerState.registrations.find(r => r.id === btn.dataset.proofId);
+        if (rec && rec.screenshotData) {
+          document.getElementById('v-lightbox-title').textContent = `${rec.studentName} (${rec.gender} #${rec.jerseyNumber} • Size ${rec.size})`;
+          document.getElementById('v-lightbox-sub').textContent = `Roll ${rec.rollNo} • ${rec.regNo} • UTR: ${rec.utr} • ${rec.paymentMethod || 'UPI'}`;
+          document.getElementById('v-lightbox-img').src = rec.screenshotData;
+          document.getElementById('v-lightbox-modal').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('v-close-lightbox-btn').addEventListener('click', () => {
+        document.getElementById('v-lightbox-modal').classList.add('hidden');
+      });
+
+      window.addEventListener('storage', (ev) => { if (ev.key === STORAGE_KEY) readLiveSnapshot(false); });
+      window.addEventListener('focus', () => readLiveSnapshot(false));
+      if (SYNC_CHANNEL) SYNC_CHANNEL.onmessage = () => readLiveSnapshot(false);
+      setInterval(() => readLiveSnapshot(false), 2000);
+    });
+  </script>
+</body>
+</html>
