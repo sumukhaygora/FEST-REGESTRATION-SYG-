@@ -185,9 +185,17 @@
         </div>
       </button>
 
-      <nav class="flex items-center gap-2">
-        <button id="open-tracker-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-gold-light bg-gold/10 hover:bg-gold/20 border border-gold/30 transition flex items-center gap-1.5">
-          <i data-lucide="search-check" class="w-4 h-4"></i>
+      <nav class="flex items-center gap-1.5 sm:gap-2">
+        <button id="open-edit-jersey-btn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/20 transition flex items-center gap-1.5">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gold-light"></i>
+          <span>Edit</span>
+        </button>
+        <button id="open-swap-btn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-crimson/25 hover:bg-crimson/40 border border-crimson-glow/40 transition flex items-center gap-1.5">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gold-light"></i>
+          <span>Swap #</span>
+        </button>
+        <button id="open-tracker-btn" type="button" class="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-gold-light bg-gold/10 hover:bg-gold/20 border border-gold/30 transition flex items-center gap-1.5">
+          <i data-lucide="search-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           <span>My Booking</span>
         </button>
       </nav>
@@ -747,6 +755,68 @@
     </div>
   </div>
 
+  <!-- Swap Jersey Number Modal (Requires Both Unique PDF Booking IDs) -->
+  <div id="swap-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 border-gold/40">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-gold-light"></i>
+          <h3 class="font-display font-bold text-lg text-gold-light">Swap Jersey Number</h3>
+        </div>
+        <button id="close-swap-btn" type="button" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Want to exchange jersey numbers with a friend? Enter <strong>both unique Booking IDs</strong> printed on your PDF receipts (<span class="font-mono text-gold-light">ARJ-XXXXXX</span>). Both must be in the same pool (Boys ↔ Boys or Girls ↔ Girls).
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="swap-id-a" class="block text-[11px] font-semibold uppercase tracking-wider text-gold-light mb-1">Your Unique PDF Booking ID</label>
+          <input id="swap-id-a" type="text" placeholder="e.g. ARJ-XXXXXX" autocomplete="off"
+                 class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-gold outline-none text-sm font-mono uppercase tracking-wider text-white placeholder-gray-500" />
+        </div>
+        <div>
+          <label for="swap-id-b" class="block text-[11px] font-semibold uppercase tracking-wider text-gold-light mb-1">Friend's Unique PDF Booking ID</label>
+          <input id="swap-id-b" type="text" placeholder="e.g. ARJ-YYYYYY" autocomplete="off"
+                 class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-gold outline-none text-sm font-mono uppercase tracking-wider text-white placeholder-gray-500" />
+        </div>
+        <button id="swap-verify-btn" type="button" class="w-full py-2.5 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/50 text-gold-light font-bold text-xs uppercase tracking-wider transition">
+          Verify Both Booking IDs
+        </button>
+      </div>
+
+      <div id="swap-preview-box" class="hidden rounded-2xl bg-obsidian/90 border border-white/15 p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Edit Name & Size Modal (Requires Unique PDF Booking ID) -->
+  <div id="edit-jersey-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 border-gold/40">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="edit-3" class="w-5 h-5 text-gold-light"></i>
+          <h3 class="font-display font-bold text-lg text-gold-light">Edit Jersey Name &amp; Size</h3>
+        </div>
+        <button id="close-edit-jersey-btn" type="button" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Enter the <strong>unique Booking ID</strong> printed on your PDF receipt (<span class="font-mono text-gold-light">ARJ-XXXXXX</span>) to update your back name or chest size.
+      </p>
+
+      <div class="flex gap-2">
+        <input id="edit-booking-id-input" type="text" placeholder="e.g. ARJ-XXXXXX" autocomplete="off"
+               class="flex-1 px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-gold outline-none text-sm font-mono uppercase tracking-wider text-white placeholder-gray-500" />
+        <button id="edit-verify-id-btn" type="button" class="px-4 py-2.5 rounded-xl bg-gold text-obsidian font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition">
+          Verify
+        </button>
+      </div>
+
+      <div id="edit-jersey-body" class="hidden rounded-2xl bg-obsidian/90 border border-white/15 p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <footer class="app-layer border-t border-white/10 py-6 text-center text-xs text-gray-500">
     <div class="max-w-6xl mx-auto px-4">
       ARISTEONS '25 Fest Jersey Registration Portal • Sapthagiri Institute of Medical Sciences &amp; Research Centre (SIMS &amp; RC), Bangalore
@@ -1179,12 +1249,72 @@
         });
         return { ok: true, mode: 'cloud' };
       } catch (err) {
-        const msg = err && err.message ? err.message : '';
+        console.error('Firebase booking save error:', err);
+        const msg = err && err.message ? err.message : 'Database connection error';
         if (msg.includes('BLOCKED') || msg.includes('already') || msg.includes('taken') || msg.includes('held')) {
           return { ok: false, error: msg };
         }
-        // Fallback cleanly to local mode if Firestore rules/network block preview iframe
+        const isLiveHost = typeof location !== 'undefined' && (location.protocol === 'https:' || location.protocol === 'http:');
+        if (isLiveHost) {
+          return { ok: false, error: `Could not save booking to server (${msg}). Please retry or inform the organizer.` };
+        }
+        // Only allow local-fallback inside offline / preview iframe
         return { ok: true, mode: 'local-fallback', warn: msg };
+      }
+    }
+
+    async function swapJerseyNumbersInFirebase(recA, recB) {
+      if (!fbReady || !fbDb) return { ok: true, mode: 'local', numA: Number(recA.jerseyNumber), numB: Number(recB.jerseyNumber) };
+      try {
+        if (fbAuth && !fbAuth.currentUser) {
+          try { await fbAuth.signInAnonymously(); } catch (e) {}
+        }
+        const regRefA = fbDb.collection('registrations').doc(recA.id);
+        const regRefB = fbDb.collection('registrations').doc(recB.id);
+        let finalNumA = Number(recA.jerseyNumber);
+        let finalNumB = Number(recB.jerseyNumber);
+
+        await fbDb.runTransaction(async (tx) => {
+          const [snapA, snapB] = await Promise.all([tx.get(regRefA), tx.get(regRefB)]);
+          if (!snapA.exists || !snapB.exists) throw new Error('One or both Booking IDs could not be found in cloud database.');
+          const dataA = snapA.data();
+          const dataB = snapB.data();
+          if (dataA.status === 'Rejected' || dataB.status === 'Rejected') throw new Error('Rejected bookings cannot be swapped.');
+          if (dataA.gender !== dataB.gender) throw new Error('Swaps are only allowed within the same pool (Boys ↔ Boys or Girls ↔ Girls).');
+
+          finalNumA = Number(dataA.jerseyNumber);
+          finalNumB = Number(dataB.jerseyNumber);
+          if (finalNumA === finalNumB) throw new Error('Both bookings already have the same jersey number.');
+
+          const nowTs = Date.now();
+          const lockRefA = fbDb.collection('number_locks').doc(`${dataA.gender}_${finalNumA}`);
+          const lockRefB = fbDb.collection('number_locks').doc(`${dataB.gender}_${finalNumB}`);
+
+          tx.update(regRefA, { jerseyNumber: finalNumB, updatedAt: nowTs });
+          tx.update(regRefB, { jerseyNumber: finalNumA, updatedAt: nowTs });
+          tx.set(lockRefA, { bookingId: recB.id, gender: dataB.gender, jerseyNumber: finalNumA, regNo: dataB.regNo || '', updatedAt: nowTs }, { merge: true });
+          tx.set(lockRefB, { bookingId: recA.id, gender: dataA.gender, jerseyNumber: finalNumB, regNo: dataA.regNo || '', updatedAt: nowTs }, { merge: true });
+        });
+        return { ok: true, mode: 'cloud', numA: finalNumA, numB: finalNumB };
+      } catch (err) {
+        return { ok: false, error: (err && err.message) ? err.message : 'Swap failed in cloud database.' };
+      }
+    }
+
+    async function updateJerseyDetailsInFirebase(recId, newName, newSize) {
+      if (!fbReady || !fbDb) return { ok: true, mode: 'local' };
+      try {
+        if (fbAuth && !fbAuth.currentUser) {
+          try { await fbAuth.signInAnonymously(); } catch (e) {}
+        }
+        await fbDb.collection('registrations').doc(recId).update({
+          jerseyName: newName,
+          size: newSize,
+          updatedAt: Date.now()
+        });
+        return { ok: true, mode: 'cloud' };
+      } catch (err) {
+        return { ok: false, error: (err && err.message) ? err.message : 'Could not update booking in cloud database.' };
       }
     }
 
@@ -1228,11 +1358,12 @@
 
     function saveState() {
       try {
+        const lightRegs = (state.registrations || []).map(({ screenshotData, ...rest }) => rest);
         const serialized = JSON.stringify({
           settings: state.settings,
           paymentLines: state.paymentLines,
           activeLineId: state.activeLineId,
-          registrations: state.registrations,
+          registrations: lightRegs,
           heldNumbers: state.heldNumbers
         });
         localStorage.setItem(STORAGE_KEY, serialized);
@@ -1242,6 +1373,7 @@
     }
 
     function loadState() {
+      if (fbLiveSynced) return;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
@@ -2202,7 +2334,7 @@
         const btn = e.target.closest('button[data-num]');
         if (!btn) return;
         const num = btn.dataset.num;
-        loadState();
+        if (!fbLiveSynced) loadState();
         const takenMap = getTakenMap(state.form.gender);
         if (takenMap[num]) {
           showToast(`Jersey #${num} is ALREADY TAKEN in ${state.form.gender}! Please choose another number.`, 'error');
@@ -2441,7 +2573,7 @@
       }
 
       function renderTrackerLookup(rawQuery) {
-        loadState();
+        if (!fbLiveSynced) loadState();
         const q = (rawQuery !== undefined ? rawQuery : document.getElementById('tracker-query-input').value).trim().toLowerCase();
         const box = document.getElementById('tracker-result-box');
         if (!q) return;
@@ -2461,7 +2593,7 @@
             <div class="flex justify-between gap-2"><span class="text-gray-400">Name on Jersey</span><span class="font-bold text-gold-light uppercase">${escapeHtml(found.jerseyName)}</span></div>
             <div class="flex justify-between gap-2"><span class="text-gray-400">UTR</span><span class="font-mono text-gray-200">${escapeHtml(found.utr)}</span></div>
             <div class="flex justify-between gap-2"><span class="text-gray-400">Status</span><span class="font-extrabold uppercase ${badgeCls}">${escapeHtml(found.status)}</span></div>
-            <div class="text-[11px] text-gray-400 pt-1">Need to change your jersey size or back name? Contact the admin.</div>
+            <div class="text-[11px] text-gray-400 pt-1">Need to update your back name or size? Tap <strong>Edit</strong> at the top with your PDF Booking ID.</div>
             <button id="tracker-download-pdf-btn" type="button" class="mt-2 w-full py-2.5 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light font-bold text-xs">Download PDF Receipt</button>
           </div>
         `;
@@ -2473,6 +2605,276 @@
         if (e.key === 'Enter') {
           e.preventDefault();
           renderTrackerLookup();
+        }
+      });
+
+      // Swap Jersey Number Modal Logic
+      let verifiedSwapPair = null;
+      const swapModal = document.getElementById('swap-modal');
+      const swapInputA = document.getElementById('swap-id-a');
+      const swapInputB = document.getElementById('swap-id-b');
+      const swapPreviewBox = document.getElementById('swap-preview-box');
+
+      function resetSwapModal() {
+        verifiedSwapPair = null;
+        swapInputA.value = '';
+        swapInputB.value = '';
+        swapPreviewBox.classList.add('hidden');
+        swapPreviewBox.innerHTML = '';
+      }
+
+      document.getElementById('open-swap-btn').addEventListener('click', () => {
+        resetSwapModal();
+        swapModal.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+      document.getElementById('close-swap-btn').addEventListener('click', () => swapModal.classList.add('hidden'));
+
+      async function findBookingById(rawId) {
+        const cleanId = rawId.trim().toUpperCase();
+        if (!cleanId) return null;
+        let rec = state.registrations.find(r => (r.id || '').toUpperCase() === cleanId);
+        if (!rec && fbReady && fbDb) {
+          try {
+            if (fbAuth && !fbAuth.currentUser) await fbAuth.signInAnonymously();
+            const docSnap = await fbDb.collection('registrations').doc(cleanId).get();
+            if (docSnap.exists) rec = { id: docSnap.id, ...docSnap.data() };
+          } catch (e) {}
+        }
+        return rec || null;
+      }
+
+      document.getElementById('swap-verify-btn').addEventListener('click', async () => {
+        const idA = swapInputA.value.trim().toUpperCase();
+        const idB = swapInputB.value.trim().toUpperCase();
+        swapPreviewBox.classList.remove('hidden');
+        verifiedSwapPair = null;
+
+        if (!idA || !idB) {
+          swapPreviewBox.innerHTML = '<div class="text-rose-300 text-center">Please enter both unique PDF Booking IDs.</div>';
+          return;
+        }
+        if (idA === idB) {
+          swapPreviewBox.innerHTML = '<div class="text-rose-300 text-center">Both Booking IDs are the same. Enter your ID and your friend\'s ID.</div>';
+          return;
+        }
+
+        swapPreviewBox.innerHTML = '<div class="text-gray-300 text-center">Verifying both Booking IDs...</div>';
+        if (!fbLiveSynced) loadState();
+        const [recA, recB] = await Promise.all([findBookingById(idA), findBookingById(idB)]);
+
+        if (!recA) {
+          swapPreviewBox.innerHTML = `<div class="text-rose-300 text-center">Booking ID <strong class="font-mono">${escapeHtml(idA)}</strong> was not found. Check your PDF receipt.</div>`;
+          return;
+        }
+        if (!recB) {
+          swapPreviewBox.innerHTML = `<div class="text-rose-300 text-center">Booking ID <strong class="font-mono">${escapeHtml(idB)}</strong> was not found. Check your friend's PDF receipt.</div>`;
+          return;
+        }
+        if (recA.status === 'Rejected' || recB.status === 'Rejected') {
+          swapPreviewBox.innerHTML = '<div class="text-rose-300 text-center">Rejected bookings cannot participate in a number swap.</div>';
+          return;
+        }
+        if (recA.gender !== recB.gender) {
+          swapPreviewBox.innerHTML = `<div class="text-rose-300 text-center">Cannot swap across different pools (<strong>${escapeHtml(recA.gender)}</strong> vs <strong>${escapeHtml(recB.gender)}</strong>). Both students must be in the same pool.</div>`;
+          return;
+        }
+        if (String(recA.jerseyNumber) === String(recB.jerseyNumber)) {
+          swapPreviewBox.innerHTML = '<div class="text-rose-300 text-center">Both bookings already have the same jersey number.</div>';
+          return;
+        }
+
+        verifiedSwapPair = { recA, recB };
+        swapPreviewBox.innerHTML = `
+          <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold text-center">Both IDs Verified • ${escapeHtml(recA.gender)} Pool</div>
+          <div class="grid grid-cols-1 gap-2">
+            <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-white">${escapeHtml(recA.studentName)}</div>
+                <div class="text-[11px] text-gray-400 font-mono">${escapeHtml(recA.id)}</div>
+              </div>
+              <div class="text-right font-mono font-extrabold">
+                <span class="text-gray-400 line-through mr-1">#${escapeHtml(recA.jerseyNumber)}</span>
+                <span class="text-gold-light text-sm">→ #${escapeHtml(recB.jerseyNumber)}</span>
+              </div>
+            </div>
+            <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-white">${escapeHtml(recB.studentName)}</div>
+                <div class="text-[11px] text-gray-400 font-mono">${escapeHtml(recB.id)}</div>
+              </div>
+              <div class="text-right font-mono font-extrabold">
+                <span class="text-gray-400 line-through mr-1">#${escapeHtml(recB.jerseyNumber)}</span>
+                <span class="text-gold-light text-sm">→ #${escapeHtml(recA.jerseyNumber)}</span>
+              </div>
+            </div>
+          </div>
+          <button id="swap-confirm-btn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-gold via-amber-400 to-gold-light text-obsidian font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-gold/25 hover:brightness-110 transition">
+            Confirm &amp; Swap Jersey Numbers
+          </button>
+        `;
+
+        document.getElementById('swap-confirm-btn').addEventListener('click', async () => {
+          if (!verifiedSwapPair) return;
+          const btn = document.getElementById('swap-confirm-btn');
+          btn.disabled = true;
+          btn.textContent = 'Swapping Numbers...';
+          const { recA: a, recB: b } = verifiedSwapPair;
+          const res = await swapJerseyNumbersInFirebase(a, b);
+          if (!res.ok) {
+            btn.disabled = false;
+            btn.textContent = 'Confirm & Swap Jersey Numbers';
+            showToast(res.error || 'Could not swap jersey numbers.', 'error');
+            return;
+          }
+
+          // Update local state immediately
+          const localA = state.registrations.find(r => r.id === a.id);
+          const localB = state.registrations.find(r => r.id === b.id);
+          if (localA) localA.jerseyNumber = res.numB;
+          if (localB) localB.jerseyNumber = res.numA;
+          const updatedA = localA || { ...a, jerseyNumber: res.numB };
+          const updatedB = localB || { ...b, jerseyNumber: res.numA };
+          saveState();
+          renderNumberMatrix();
+          updateHeroStats();
+
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 }, colors: ['#D4AF37', '#F6E2A8', '#E11D48', '#FFFFFF'] });
+          }
+          showToast(`Swapped! ${updatedA.studentName} now has #${res.numB} & ${updatedB.studentName} now has #${res.numA}.`, 'success');
+
+          swapPreviewBox.innerHTML = `
+            <div class="text-center space-y-2">
+              <div class="text-emerald-300 font-extrabold text-sm">Swap Successful! ✓</div>
+              <div class="text-gray-200">
+                <strong>${escapeHtml(updatedA.studentName)}</strong> → <span class="text-gold-light font-mono font-bold">#${escapeHtml(res.numB)}</span><br/>
+                <strong>${escapeHtml(updatedB.studentName)}</strong> → <span class="text-gold-light font-mono font-bold">#${escapeHtml(res.numA)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="swap-pdf-a-btn" type="button" class="py-2 px-2 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light font-bold text-[11px]">PDF (${escapeHtml(updatedA.studentName.split(' ')[0])})</button>
+                <button id="swap-pdf-b-btn" type="button" class="py-2 px-2 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light font-bold text-[11px]">PDF (${escapeHtml(updatedB.studentName.split(' ')[0])})</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('swap-pdf-a-btn').addEventListener('click', () => downloadPdfReceipt(updatedA));
+          document.getElementById('swap-pdf-b-btn').addEventListener('click', () => downloadPdfReceipt(updatedB));
+          verifiedSwapPair = null;
+        });
+      });
+
+      // Edit Jersey Name & Size Modal Logic (Requires Unique PDF Booking ID)
+      const editModal = document.getElementById('edit-jersey-modal');
+      const editIdInput = document.getElementById('edit-booking-id-input');
+      const editBody = document.getElementById('edit-jersey-body');
+
+      document.getElementById('open-edit-jersey-btn').addEventListener('click', () => {
+        editIdInput.value = '';
+        editBody.classList.add('hidden');
+        editBody.innerHTML = '';
+        editModal.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+      document.getElementById('close-edit-jersey-btn').addEventListener('click', () => editModal.classList.add('hidden'));
+
+      async function verifyEditBookingId() {
+        const cleanId = editIdInput.value.trim().toUpperCase();
+        editBody.classList.remove('hidden');
+        if (!cleanId) {
+          editBody.innerHTML = '<div class="text-rose-300 text-center">Please enter your unique PDF Booking ID.</div>';
+          return;
+        }
+        editBody.innerHTML = '<div class="text-gray-300 text-center">Looking up Booking ID...</div>';
+        if (!fbLiveSynced) loadState();
+        const rec = await findBookingById(cleanId);
+        if (!rec) {
+          editBody.innerHTML = `<div class="text-rose-300 text-center">Booking ID <strong class="font-mono">${escapeHtml(cleanId)}</strong> was not found. Check your PDF receipt.</div>`;
+          return;
+        }
+        if (rec.status === 'Rejected') {
+          editBody.innerHTML = '<div class="text-rose-300 text-center">Rejected bookings cannot be edited.</div>';
+          return;
+        }
+
+        const normSize = (String(rec.size || '').match(/\d{2}/) || ['40'])[0];
+        const sizeOpts = SIZES.map(sz => `<option value="${sz.code}" ${normSize === sz.code ? 'selected' : ''}>${sz.num}"</option>`).join('');
+
+        editBody.innerHTML = `
+          <div class="rounded-xl bg-white/5 border border-white/10 p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white">${escapeHtml(rec.studentName)}</div>
+              <div class="text-[11px] text-gray-400">Roll ${escapeHtml(rec.rollNo)} • ${escapeHtml(rec.gender)} Pool</div>
+            </div>
+            <div class="text-right font-mono font-extrabold text-gold-light text-sm">#${escapeHtml(rec.jerseyNumber)}</div>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <label for="edit-back-name-input" class="block text-[11px] uppercase tracking-wider text-gold-light font-semibold mb-1">Name Printed on Back</label>
+              <input id="edit-back-name-input" type="text" maxlength="14" value="${escapeHtml(rec.jerseyName || '')}"
+                     class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/20 focus:border-gold outline-none text-sm font-bold uppercase tracking-widest text-white" />
+            </div>
+            <div>
+              <label for="edit-size-select" class="block text-[11px] uppercase tracking-wider text-gold-light font-semibold mb-1">Jersey Size (Chest in Inches)</label>
+              <select id="edit-size-select" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/20 focus:border-gold outline-none text-sm font-bold text-white">
+                ${sizeOpts}
+              </select>
+            </div>
+            <button id="save-edit-jersey-btn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-gold via-amber-400 to-gold-light text-obsidian font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-gold/25 hover:brightness-110 transition">
+              Save Updated Name &amp; Size
+            </button>
+          </div>
+        `;
+
+        document.getElementById('save-edit-jersey-btn').addEventListener('click', async () => {
+          const newName = document.getElementById('edit-back-name-input').value.trim().toUpperCase();
+          const newSize = document.getElementById('edit-size-select').value;
+          if (!newName || newName.length < 2) {
+            showToast('Please enter a valid back name (at least 2 characters).', 'error');
+            return;
+          }
+          const btn = document.getElementById('save-edit-jersey-btn');
+          btn.disabled = true;
+          btn.textContent = 'Saving Changes...';
+
+          const res = await updateJerseyDetailsInFirebase(rec.id, newName, newSize);
+          if (!res.ok) {
+            btn.disabled = false;
+            btn.textContent = 'Save Updated Name & Size';
+            showToast(res.error || 'Could not save changes.', 'error');
+            return;
+          }
+
+          const localRec = state.registrations.find(r => r.id === rec.id);
+          if (localRec) {
+            localRec.jerseyName = newName;
+            localRec.size = newSize;
+          }
+          const updatedRec = localRec || { ...rec, jerseyName: newName, size: newSize };
+          saveState();
+          showToast(`Updated! Back Name: ${newName} • Size: ${newSize}"`, 'success');
+
+          editBody.innerHTML = `
+            <div class="text-center space-y-2.5">
+              <div class="text-emerald-300 font-extrabold text-sm">Details Updated! ✓</div>
+              <div class="text-gray-200 leading-relaxed">
+                <strong>${escapeHtml(updatedRec.studentName)}</strong> (${escapeHtml(updatedRec.gender)} #${escapeHtml(updatedRec.jerseyNumber)})<br/>
+                Back Name: <span class="text-gold-light font-bold uppercase">${escapeHtml(newName)}</span> • Size: <span class="text-gold-light font-bold">${escapeHtml(newSize)}"</span>
+              </div>
+              <button id="edit-download-pdf-btn" type="button" class="w-full py-2.5 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light font-bold text-xs">
+                Download Updated PDF Receipt
+              </button>
+            </div>
+          `;
+          document.getElementById('edit-download-pdf-btn').addEventListener('click', () => downloadPdfReceipt(updatedRec));
+        });
+      }
+
+      document.getElementById('edit-verify-id-btn').addEventListener('click', verifyEditBookingId);
+      editIdInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          verifyEditBookingId();
         }
       });
     }
