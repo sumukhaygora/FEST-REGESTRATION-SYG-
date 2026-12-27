@@ -721,6 +721,7 @@
         snap.forEach(doc => holds.push({ id: doc.id, ...doc.data() }));
         state.heldNumbers = holds;
         saveState();
+        scheduleOccupancySync();
         if (state.adminUnlocked) renderAdminDashboard();
       }, (err) => { console.error('Admin holds sync error:', err); });
 
@@ -730,11 +731,47 @@
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         state.registrations = list;
         saveState();
+        scheduleOccupancySync();
         if (state.adminUnlocked) renderAdminDashboard();
       }, (err) => {
         console.error('Admin registrations sync error:', err);
         showToast('Firebase sync error: ' + (err && err.message ? err.message : 'Check Firestore rules'), 'error');
       });
+    }
+
+    let occupancySyncTimer = null;
+    function scheduleOccupancySync() {
+      if (!fbReady || !fbDb || !fbLiveSynced) return;
+      clearTimeout(occupancySyncTimer);
+      occupancySyncTimer = setTimeout(() => {
+        const bookingsMap = {};
+        (state.registrations || []).forEach(r => {
+          if (r && r.id && r.status !== 'Rejected') {
+            bookingsMap[r.id] = {
+              gender: r.gender,
+              jerseyNumber: Number(r.jerseyNumber),
+              studentName: r.studentName || '',
+              rollNo: r.rollNo || '',
+              regNo: r.regNo || '',
+              size: r.size || '40',
+              jerseyName: r.jerseyName || '',
+              status: r.status || 'Pending'
+            };
+          }
+        });
+        const holdsMap = {};
+        (state.heldNumbers || []).forEach(h => {
+          if (h && h.gender && h.jerseyNumber !== undefined) {
+            const key = `${h.gender}_${h.jerseyNumber}`;
+            holdsMap[key] = { gender: h.gender, jerseyNumber: Number(h.jerseyNumber), note: h.note || 'Reserved by Organizer' };
+          }
+        });
+        fbDb.collection('config').doc('occupancy').set({
+          bookings: bookingsMap,
+          holds: holdsMap,
+          updatedAt: Date.now()
+        }).catch(() => {});
+      }, 600);
     }
 
     function fbSyncConfig() {
@@ -824,11 +861,12 @@
 
     function saveState() {
       try {
+        const lightRegs = (state.registrations || []).map(({ screenshotData, ...rest }) => rest);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           settings: state.settings,
           paymentLines: state.paymentLines,
           activeLineId: state.activeLineId,
-          registrations: state.registrations,
+          registrations: lightRegs,
           heldNumbers: state.heldNumbers
         }));
         if (SYNC_CHANNEL) SYNC_CHANNEL.postMessage({ type: 'state_updated', ts: Date.now() });
