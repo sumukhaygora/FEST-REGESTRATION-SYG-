@@ -1020,7 +1020,7 @@
 
   <!-- Student Status Tracker Modal -->
   <div id="tracker-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <h3 class="font-display font-bold text-lg text-gold-light">Track My Jersey Booking</h3>
         <button id="close-tracker-btn" type="button" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -1031,7 +1031,7 @@
         <button id="tracker-search-btn" type="button" class="px-4 py-2.5 rounded-xl bg-gold text-obsidian font-bold text-xs">Check</button>
       </div>
       <div id="tracker-result-box" class="text-xs text-gray-300 min-h-[70px] flex items-center justify-center rounded-2xl bg-obsidian/70 border border-white/10 p-4">
-        Enter your Roll Number or University Reg. Number to view status &amp; download your PDF receipt.
+        Enter your Roll Number or University Reg. Number to view your booking status (verify Roll No., Phone &amp; UTR to download PDF).
       </div>
     </div>
   </div>
@@ -3144,7 +3144,7 @@
 
         const existingStudent = state.registrations.find(r => r.regNo === state.form.student.reg && r.status !== 'Rejected');
         if (existingStudent) {
-          showToast(`You already booked ${existingStudent.gender} #${existingStudent.jerseyNumber}. Opening "My Booking" to view your receipt.`, 'info');
+          showToast(`You already booked ${existingStudent.gender} #${existingStudent.jerseyNumber}. Opening "My Booking" to view your booking details.`, 'info');
           openMyBookingFor(existingStudent.regNo);
           return;
         }
@@ -3316,8 +3316,8 @@
           return;
         }
         // Fetch full details for just this 1 student (1 read) if lightweight summary is loaded
-        if ((!found.size || !found.utr || !found.jerseyName) && fbReady && fbDb && found.id) {
-          box.innerHTML = '<div class="text-center text-gray-300">Loading your receipt details...</div>';
+        if ((!found.size || !found.utr || !found.jerseyName || !found.whatsapp) && fbReady && fbDb && found.id) {
+          box.innerHTML = '<div class="text-center text-gray-300">Loading your booking details...</div>';
           try {
             if (fbAuth && !fbAuth.currentUser) await fbAuth.signInAnonymously();
             const fullSnap = await fbDb.collection('registrations').doc(found.id).get();
@@ -3325,19 +3325,78 @@
           } catch (e) {}
         }
         const badgeCls = found.status === 'Verified' ? 'text-emerald-300' : (found.status === 'Rejected' ? 'text-rose-400' : 'text-amber-300');
+        const rawUtrStr = String(found.utr || '').trim();
+        const maskedUtr = rawUtrStr.length >= 4 ? ('••••••••' + rawUtrStr.slice(-4)) : 'Hidden';
         box.innerHTML = `
           <div class="w-full space-y-2">
             <div class="flex justify-between gap-2"><span class="text-gray-400">Student</span><span class="font-bold text-white text-right">${escapeHtml(found.studentName)}</span></div>
             <div class="flex justify-between gap-2"><span class="text-gray-400">Jersey #</span><span class="font-bold text-gold-light">${escapeHtml(found.gender)} • #${escapeHtml(found.jerseyNumber)}</span></div>
             <div class="flex justify-between gap-2"><span class="text-gray-400">Size</span><span class="font-bold text-white">${escapeHtml(found.size)}</span></div>
             <div class="flex justify-between gap-2"><span class="text-gray-400">Name on Jersey</span><span class="font-bold text-gold-light uppercase">${escapeHtml(found.jerseyName)}</span></div>
-            <div class="flex justify-between gap-2"><span class="text-gray-400">UTR</span><span class="font-mono text-gray-200">${escapeHtml(found.utr)}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-400">UTR</span><span class="font-mono text-gray-300">${escapeHtml(maskedUtr)}</span></div>
             <div class="flex justify-between gap-2"><span class="text-gray-400">Status</span><span class="font-extrabold uppercase ${badgeCls}">${escapeHtml(found.status)}</span></div>
             <div class="text-[11px] text-gray-400 pt-1">Need to update your back name or size? Tap <strong>Edit</strong> at the top with your PDF Booking ID.</div>
-            <button id="tracker-download-pdf-btn" type="button" class="mt-2 w-full py-2.5 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold-light font-bold text-xs">Download PDF Receipt</button>
+            <div class="pt-2 border-t border-white/10">
+              <button id="tracker-unlock-pdf-toggle" type="button" class="w-full py-2.5 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-bold text-xs transition">
+                Download PDF Receipt (Verify Identity)
+              </button>
+              <div id="tracker-verify-panel" class="hidden mt-3 space-y-2.5 p-3 rounded-xl bg-black/50 border border-gold/30">
+                <div class="text-[11px] text-gold-light font-semibold">Verify all 3 details to download your PDF receipt:</div>
+                <input id="tracker-verify-roll" type="text" placeholder="Your Roll Number (e.g. 001)"
+                       class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 focus:border-gold outline-none text-xs text-white" />
+                <input id="tracker-verify-phone" type="tel" placeholder="Registered Phone / WhatsApp Number"
+                       class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 focus:border-gold outline-none text-xs text-white" />
+                <input id="tracker-verify-utr" type="text" placeholder="Payment UTR / Transaction Reference No."
+                       class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 focus:border-gold outline-none text-xs font-mono text-white" />
+                <div id="tracker-verify-err" class="hidden text-[11px] text-rose-400 font-semibold"></div>
+                <button id="tracker-verify-submit-btn" type="button" class="w-full py-2.5 rounded-xl bg-gold text-obsidian font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition">
+                  Verify &amp; Download PDF
+                </button>
+              </div>
+            </div>
           </div>
         `;
-        document.getElementById('tracker-download-pdf-btn').addEventListener('click', () => downloadPdfReceipt(found));
+        const toggleBtn = document.getElementById('tracker-unlock-pdf-toggle');
+        const verifyPanel = document.getElementById('tracker-verify-panel');
+        const errEl = document.getElementById('tracker-verify-err');
+        toggleBtn.addEventListener('click', () => {
+          verifyPanel.classList.toggle('hidden');
+          errEl.classList.add('hidden');
+          if (!verifyPanel.classList.contains('hidden')) {
+            document.getElementById('tracker-verify-roll').focus();
+          }
+        });
+        document.getElementById('tracker-verify-submit-btn').addEventListener('click', () => {
+          const inRoll = document.getElementById('tracker-verify-roll').value.trim();
+          const inPhone = document.getElementById('tracker-verify-phone').value.trim();
+          const inUtr = document.getElementById('tracker-verify-utr').value.trim();
+          if (!inRoll || !inPhone || !inUtr) {
+            errEl.textContent = 'Please enter your Roll Number, registered Phone Number, and Payment UTR.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const normRoll = (v) => {
+            const s = String(v || '').trim().toLowerCase();
+            return /^\d+$/.test(s) ? (s.replace(/^0+/, '') || '0') : s;
+          };
+          const normPhone = (v) => String(v || '').replace(/\D/g, '').slice(-10);
+          const normUtr = (v) => String(v || '').replace(/[\s-]+/g, '').toUpperCase();
+
+          const rollOk = normRoll(inRoll) === normRoll(found.rollNo);
+          const storedPhone = normPhone(found.whatsapp);
+          const phoneOk = storedPhone.length >= 10 && normPhone(inPhone) === storedPhone;
+          const storedUtr = normUtr(found.utr);
+          const utrOk = storedUtr.length > 0 && normUtr(inUtr) === storedUtr;
+
+          if (!rollOk || !phoneOk || !utrOk) {
+            errEl.textContent = 'Verification failed. Roll Number, Phone Number, and Payment UTR must all match this booking.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          errEl.classList.add('hidden');
+          showToast('Identity verified! Downloading your PDF receipt...', 'success');
+          downloadPdfReceipt(found);
+        });
       }
 
       document.getElementById('tracker-search-btn').addEventListener('click', () => renderTrackerLookup());
