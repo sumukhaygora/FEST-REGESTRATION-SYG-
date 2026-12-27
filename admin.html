@@ -563,6 +563,8 @@
         <div>
           <label for="admin-edit-size" class="block text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1.5">Jersey Size</label>
           <select id="admin-edit-size" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/20 focus:border-gold outline-none text-sm text-white font-semibold">
+            <option value="30">30"</option>
+            <option value="32">32"</option>
             <option value="34">34"</option>
             <option value="36">36"</option>
             <option value="38">38"</option>
@@ -627,7 +629,7 @@
       }
     ];
 
-    const SIZES = ['34', '36', '38', '40', '42', '44', '46', '48'];
+    const SIZES = ['30', '32', '34', '36', '38', '40', '42', '44', '46', '48'];
     function normalizeSize(s) { const m = String(s || '').match(/\d{2}/); return m ? m[0] : String(s || ''); }
     const STORAGE_KEY = 'aristeons_jersey_portal_v1';
     const SYNC_CHANNEL = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('aristeons_jersey_sync') : null;
