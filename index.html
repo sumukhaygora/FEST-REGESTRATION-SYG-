@@ -368,7 +368,7 @@
           <div class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 text-emerald-300 font-bold text-xs">✎</div>
           <div>
             <div class="text-xs font-bold text-gold-light">Edit Name, Size &amp; Free #</div>
-            <div class="text-[11px] text-gray-400 leading-snug">Tap <strong>Edit</strong> with your PDF ID to update back name, size (34"–48"), or pick any unclaimed #.</div>
+            <div class="text-[11px] text-gray-400 leading-snug">Tap <strong>Edit</strong> with your PDF ID to update back name, size (30"–48"), or pick any unclaimed #.</div>
           </div>
         </div>
         <div class="doom-feat-3 rounded-2xl bg-black/75 border border-gold/30 p-3 backdrop-blur-md flex items-start gap-2.5">
@@ -697,7 +697,7 @@
 
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-gold-light mb-2">Jersey Size (Chest in Inches)</label>
-            <div id="size-selector-group" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+            <div id="size-selector-group" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
@@ -983,6 +983,8 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-white/10 text-gray-200">
+          <tr><td class="py-2 font-bold text-gold-light">30"</td><td>30"</td><td>22.5"</td><td class="text-gray-400">Extra petite</td></tr>
+          <tr><td class="py-2 font-bold text-gold-light">32"</td><td>32"</td><td>23.5"</td><td class="text-gray-400">Compact fit</td></tr>
           <tr><td class="py-2 font-bold text-gold-light">34"</td><td>34"</td><td>24.5"</td><td class="text-gray-400">Petite fit</td></tr>
           <tr><td class="py-2 font-bold text-gold-light">36"</td><td>36"</td><td>25.5"</td><td class="text-gray-400">Slim athletic</td></tr>
           <tr><td class="py-2 font-bold text-gold-light">38"</td><td>38"</td><td>26.5"</td><td class="text-gray-400">Standard fit</td></tr>
@@ -1392,6 +1394,8 @@
     ];
 
     const SIZES = [
+      { code: '30', num: '30' },
+      { code: '32', num: '32' },
       { code: '34', num: '34' },
       { code: '36', num: '36' },
       { code: '38', num: '38' },
